@@ -1,11 +1,11 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User } from 'firebase/auth';
-import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { GoogleAuthProvider, User, getAuth, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { StorageService } from '@/service/storage/storage-service';
+import { initializeApp } from 'firebase/app';
 
 const firebaseConfig = {
 	apiKey: 'AIzaSyD7X36A-L49OoyQ4vlgHXIL3v4o0in3aNw',
-	authDomain: 'https://forgesteel-db477.web.app',
+	authDomain: 'forgesteel-db477.firebaseapp.com',
 	projectId: 'forgesteel-db477',
 	storageBucket: 'forgesteel-db477.firebasestorage.app',
 	messagingSenderId: '891967573630',
@@ -24,8 +24,8 @@ export class FirebaseService implements StorageService {
 	private authReady: Promise<void>;
 
 	constructor() {
-		this.authReady = new Promise<void>((resolve) => {
-			onAuthStateChanged(auth, (user) => {
+		this.authReady = new Promise<void>(resolve => {
+			onAuthStateChanged(auth, user => {
 				this.user = user;
 				resolve();
 			});
@@ -38,7 +38,7 @@ export class FirebaseService implements StorageService {
 
 		// User not signed in — wait for them to click the sign-in button
 		// The DataLoader UI will show the button, which calls FirebaseService.signIn()
-		return new Promise<boolean>((resolve) => {
+		return new Promise<boolean>(resolve => {
 			signInPromiseResolve = () => resolve(true);
 			// If sign-in doesn't happen within 1ms, return false to let the loader show UI
 			setTimeout(() => {
@@ -70,7 +70,10 @@ export class FirebaseService implements StorageService {
 			const docRef = doc(db, 'users', this.user.uid, 'data', key);
 			const docSnap = await getDoc(docRef);
 			if (docSnap.exists()) {
-				return docSnap.data().value as T;
+				// Values are stored as JSON strings (Firestore rejects undefined fields and nested arrays);
+				// older documents may hold the raw object instead
+				const value = docSnap.data().value;
+				return (typeof value === 'string' ? JSON.parse(value) : value) as T;
 			}
 			return null;
 		} catch (error) {
@@ -84,7 +87,7 @@ export class FirebaseService implements StorageService {
 
 		try {
 			const docRef = doc(db, 'users', this.user.uid, 'data', key);
-			await setDoc(docRef, { value, updatedAt: new Date().toISOString() });
+			await setDoc(docRef, { value: JSON.stringify(value), updatedAt: new Date().toISOString() });
 			return value;
 		} catch (error) {
 			console.error('Firebase put failed:', error);

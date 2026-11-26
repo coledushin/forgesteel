@@ -22,7 +22,8 @@ const defaultSettings: ConnectionSettings = {
 	useWarehouse: false,
 	warehouseHost: '',
 	warehouseToken: '',
-	patreonConnected: false
+	patreonConnected: false,
+	useFirebase: false
 };
 
 const mockOptions = {} as Options;
